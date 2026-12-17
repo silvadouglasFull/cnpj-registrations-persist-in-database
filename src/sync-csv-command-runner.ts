@@ -17,7 +17,7 @@ export class SyncCsvCommandRunner {
             if (!skipApi) {
                 s.start("Solicitando geração do CSV na API externa...");
                 await this.exportClient.triggerCsvGeneration();
-                s.stop("API finalizou a geração do arquivo!");
+                s.stop("API finalizou a geração do file!");
             }
 
             s.start(`Lendo ${fileName} e salvando no banco...`);

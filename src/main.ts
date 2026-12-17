@@ -11,9 +11,9 @@ const syncCommand = defineCommand({
         description: "Dispara API externa, lê CSV em ./data e persiste no banco",
     },
     args: {
-        arquivo: {
+        file: {
             type: "string",
-            description: "Nome do arquivo CSV esperado em ./data",
+            description: "Nome do file CSV esperado em ./data",
             default: "exportacao.csv",
         },
         skip- api: {
@@ -27,7 +27,7 @@ const syncCommand = defineCommand({
     const repository = new EstablishmentRepository();
     const importService = new EstablishmentImportService(csvReader, repository);
     const runner = new SyncCsvCommandRunner(exportClient, importService);
-    await runner.execute(args.arquivo, args.skip - api);
+    await runner.execute(args.file, args.skip - api);
 },
 });
 
