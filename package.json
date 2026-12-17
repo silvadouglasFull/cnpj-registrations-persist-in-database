@@ -6,6 +6,10 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "start:skip-api": "tsx src/index.ts --pularApi",
+    "start:file": "tsx src/index.ts --arquivo=exportacao.csv",
+    "start:file:skip-api": "tsx src/index.ts --pularApi --arquivo=exportacao.csv",
+    "dev:skip-api": "tsx watch src/index.ts --pularApi",
     "db-push": "npx drizzle-kit push",
     "build": "tsc"
   },
