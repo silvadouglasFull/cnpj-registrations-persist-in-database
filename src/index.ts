@@ -1,12 +1,68 @@
+import { EstablishmentRepository } from "@/repositories/establishment";
+import { CsvReaderService } from "@/services/csv-reader";
+import { EstablishmentImportService } from "@/services/establishment-import";
+import { exportClient } from "@/services/external-export-client";
 import { intro, log, outro, spinner } from "@clack/prompts";
-import { establishments } from "@db/schema";
-import { db } from "@db/sqllite";
 import { defineCommand, runMain } from "citty";
-import { parse } from "csv-parse";
-import fs from "node:fs";
-import path from "node:path";
 
-const BATCH_SIZE = 500; // Insere de 500 em 500 linhas
+const BATCH_SIZE = 500;
+
+/**
+ * Contract for triggering external CSV export generation.
+ */
+interface IExternalExportClient {
+    /**
+     * Requests external generation of the CSV export file.
+     */
+    triggerCsvGeneration(): Promise<void>;
+}
+
+/**
+ * CLI command orchestrator for CSV export and database persistence.
+ */
+class SyncCsvCommandRunner {
+    /**
+     * Creates an instance of SyncCsvCommandRunner.
+     */
+    constructor(
+        private readonly client: IExternalExportClient,
+        private readonly importService: EstablishmentImportService
+    ) { }
+
+    /**
+     * Executes the synchronization workflow for the provided CLI arguments.
+     */
+    public async execute(fileName: string, skipApi: boolean): Promise<void> {
+        intro("Sincronizador CSV -> Banco de Dados");
+        const s = spinner();
+
+        try {
+            if (!skipApi) {
+                s.start("Solicitando geração do CSV na API externa...");
+                await this.client.triggerCsvGeneration();
+                s.stop("API finalizou a geração do arquivo!");
+            }
+
+            s.start(`Lendo ${fileName} e salvando no banco...`);
+            const totalInserted = await this.importService.importFromCsv(
+                fileName,
+                BATCH_SIZE,
+                (totalProcessed) => {
+                    s.message(`Processados: ${totalProcessed} registros...`);
+                }
+            );
+
+            s.stop(`Sucesso! ${totalInserted} registros salvos no banco.`);
+            outro("Processo finalizado.");
+        } catch (error) {
+            s.stop("Falha na sincronização.");
+            const message =
+                error instanceof Error ? error.message : "Erro desconhecido.";
+            log.error(message);
+            process.exit(1);
+        }
+    }
+}
 
 const syncCommand = defineCommand({
     meta: {
@@ -17,7 +73,7 @@ const syncCommand = defineCommand({
     args: {
         file: {
             type: "string",
-            description: "Nome do file CSV esperado em ./data",
+            description: "Nome do arquivo CSV esperado em ./data",
             default: "exportacao.csv",
         },
         skipApi: {
@@ -27,75 +83,12 @@ const syncCommand = defineCommand({
         },
     },
     async run({ args }) {
-        intro("Sincronizador CSV -> Banco de Dados");
-        const s = spinner();
+        const csvReader = new CsvReaderService();
+        const repository = new EstablishmentRepository();
+        const importService = new EstablishmentImportService(csvReader, repository);
+        const runner = new SyncCsvCommandRunner(exportClient, importService);
 
-        // 1. Chamar a API externa (se não foi passada a flag --skip-api)
-        if (!args.skipApi) {
-            s.start("Solicitando geração do CSV na API externa...");
-            const response = await fetch(`${process.env.API_URL}/gerar-csv`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${process.env.API_TOKEN}`,
-                },
-            });
-
-            if (!response.ok) {
-                s.stop("Erro ao chamar a API externa.");
-                log.error(`Status: ${response.status} - ${await response.text()}`);
-                process.exit(1);
-            }
-            s.stop("API finalizou a geração do file!");
-        }
-
-        // 2. Localizar e validar o file no host
-        const filePath = path.resolve(process.cwd(), "data", args.file);
-
-        if (!fs.existsSync(filePath)) {
-            log.error(`file não encontrado em: ${filePath}`);
-            process.exit(1);
-        }
-
-        // 3. Ler CSV em stream e inserir em lotes no Drizzle
-        s.start(`Lendo ${args.file} e salvando no banco...`);
-
-        const parser = fs.createReadStream(filePath).pipe(
-            parse({
-                columns: true, // Usa a 1ª linha do CSV como chaves do objeto
-                delimiter: ";", // Ajuste para ',' se o CSV usar vírgula
-                skip_empty_lines: true,
-                trim: true,
-            })
-        );
-
-        let lote: any = [];
-        let totalInserido = 0;
-
-        for await (const linha of parser) {
-            // Mapeia as colunas do CSV para o schema do Drizzle
-            lote.push({
-                nome: linha.nome,
-                documento: linha.cnpj_cpf,
-                status: linha.situacao,
-            });
-
-            if (lote.length >= BATCH_SIZE) {
-                await db.insert(establishments).values(lote).onConflictDoNothing();
-                totalInserido += lote.length;
-                s.message(`Processados: ${totalInserido} registros...`);
-                lote = [];
-            }
-        }
-
-        // Insere o restante que não completou um lote inteiro
-        if (lote.length > 0) {
-            await db.insert(establishments).values(lote).onConflictDoNothing();
-            totalInserido += lote.length;
-        }
-
-        s.stop(`Sucesso! ${totalInserido} registros salvos no banco.`);
-        outro("Processo finalizado.");
+        await runner.execute(args.file, args.skipApi);
     },
 });
 

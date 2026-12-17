@@ -156,4 +156,38 @@ describe("EstablishmentImportService", () => {
         assert.equal(total, 0);
         assert.equal(repository.insertedBatches.length, 0);
     });
+
+    it("throws when a required numeric column is missing or empty", async () => {
+        const reader = new StubCsvReader([createCsvRow({ cnpj_basico: "" })]);
+        const repository = new SpyEstablishmentRepository();
+        const service = new EstablishmentImportService(
+            reader as never,
+            repository as never
+        );
+
+        await assert.rejects(
+            () => service.importFromCsv("invalid-missing.csv", 10),
+            {
+                message: /Missing or empty numeric column "cnpj_basico" at row 2/,
+            }
+        );
+        assert.equal(repository.insertedBatches.length, 0);
+    });
+
+    it("throws when a required numeric column is not a finite number", async () => {
+        const reader = new StubCsvReader([createCsvRow({ cep: "abc" })]);
+        const repository = new SpyEstablishmentRepository();
+        const service = new EstablishmentImportService(
+            reader as never,
+            repository as never
+        );
+
+        await assert.rejects(
+            () => service.importFromCsv("invalid-number.csv", 10),
+            {
+                message: /Invalid numeric value "abc" for column "cep" at row 2/,
+            }
+        );
+        assert.equal(repository.insertedBatches.length, 0);
+    });
 });
