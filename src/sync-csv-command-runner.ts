@@ -10,7 +10,7 @@ export class SyncCsvCommandRunner {
     ) { }
 
     public async execute(fileName: string, skipApi: boolean): Promise<void> {
-        intro("Sincronizador CSV -> Banco de Dados");
+        intro("CSV Synchronizer -> Database");
         const s = spinner();
 
         try {
@@ -29,7 +29,7 @@ export class SyncCsvCommandRunner {
                 }
             );
 
-            s.stop(`Sucesso! ${totalInserted} registros salvos no banco.`);
+            s.stop(`Success! ${totalInserted} records saved in the database.`);
             outro("Processo finalizado.");
         } catch (error) {
             s.stop("Falha na sincronização.");

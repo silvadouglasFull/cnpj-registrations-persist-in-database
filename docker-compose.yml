@@ -1,0 +1,10 @@
+services:
+  cli:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./cnpj-registrations.db:/app/cnpj-registrations.db
