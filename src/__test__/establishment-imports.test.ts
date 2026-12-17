@@ -133,7 +133,7 @@ describe("EstablishmentImportService", () => {
             cnaeSecundario: "4729699",
             tipoLogradouro: "RUA",
             logradouro: "Paulista",
-            numero: 1000,
+            numero: "1000",
             complemento: "Sala 1",
             bairro: "Bela Vista",
             cep: 1310100,
