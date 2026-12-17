@@ -16,19 +16,19 @@ const syncCommand = defineCommand({
             description: "Nome do arquivo CSV esperado em ./data",
             default: "exportacao.csv",
         },
-        pularApi: {
-            type: "boolean",
-            description: "Pula a chamada da API e lê um CSV já existente",
-            default: false,
-        },
+        skip- api: {
+    type: "boolean",
+    description: "Pula a chamada da API e lê um CSV já existente",
+    default: false,
+},
     },
     async run({ args }) {
-        const csvReader = new CsvReaderService();
-        const repository = new EstablishmentRepository();
-        const importService = new EstablishmentImportService(csvReader, repository);
-        const runner = new SyncCsvCommandRunner(exportClient, importService);
-        await runner.execute(args.arquivo, args.pularApi);
-    },
+    const csvReader = new CsvReaderService();
+    const repository = new EstablishmentRepository();
+    const importService = new EstablishmentImportService(csvReader, repository);
+    const runner = new SyncCsvCommandRunner(exportClient, importService);
+    await runner.execute(args.arquivo, args.skip - api);
+},
 });
 
 runMain(syncCommand);
