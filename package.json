@@ -4,21 +4,19 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "tsx watch src/main.ts",
-    "start": "tsx src/main.ts",
-    "build": "tsc"
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "start:skip-api": "tsx src/index.ts --skip-api",
+    "start:file": "tsx src/index.ts",
+    "start:file:skip-api": "tsx src/index.ts --skip-api",
+    "dev:skip-api": "tsx watch src/index.ts --skip-api",
+    "db-push": "npx drizzle-kit push",
+    "build": "tsc",
+    "test": "tsx --test src/__test__/**/*.test.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12.29.0",
-      "onFail": "download"
-    }
-  },
-  "packageManager": "pnpm@12.29.0",
   "type": "module",
   "dependencies": {
     "@clack/prompts": "^1.9.0",
